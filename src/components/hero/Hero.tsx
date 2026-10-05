@@ -12,8 +12,8 @@ const ROLE_LINES =
 
 /**
  * Hero: the first name as a giant watermark, the looping self-intro video
- * standing in front of it with feathered edges (the clip has a white studio
- * backdrop, not transparency), the role bottom-left and the CTAs bottom-right.
+ * standing in front of it (the clip has a white studio backdrop, not
+ * transparency, so it is multiplied into a cream backing with feathered edges), the role bottom-left and the CTAs bottom-right.
  * The clip has real audio, so the floating button toggles sound.
  */
 export function Hero() {
@@ -164,9 +164,10 @@ export function Hero() {
           width: 100%;
           height: 100%;
           object-fit: cover;
-          /* Narrow on phones, where the frame spans the screen, so the watermark shows either side. */
-          -webkit-mask-image: radial-gradient(ellipse 40% 74% at 50% 50%, #000 62%, transparent 100%);
-          mask-image: radial-gradient(ellipse 40% 74% at 50% 50%, #000 62%, transparent 100%);
+          /* The clip's studio backdrop is lifted to pure white, then multiplied into
+             the cream behind it, where white disappears. */
+          filter: brightness(1.08);
+          mix-blend-mode: multiply;
         }
 
         .hero__sound {
@@ -236,11 +237,6 @@ export function Hero() {
             inset: 5svh 0 0 0;
           }
 
-          .hero__video {
-            -webkit-mask-image: radial-gradient(ellipse 48% 74% at 50% 50%, #000 66%, transparent 100%);
-            mask-image: radial-gradient(ellipse 48% 74% at 50% 50%, #000 66%, transparent 100%);
-          }
-
           .hero__foot {
             flex-direction: row;
             justify-content: space-between;
@@ -264,6 +260,20 @@ export function Hero() {
           max-width: 100%;
           transform-origin: 50% 100%;
           will-change: transform;
+          /* A cream backing of its own, so the video multiplies against paper and
+             not against the watermark letters (which would show through the shirt). */
+          isolation: isolate;
+          background: linear-gradient(to bottom, color-mix(in srgb, var(--paper-glow) 70%, var(--paper)) 0%, var(--paper) 75%);
+          /* Narrow on phones, where the frame spans the screen, so the watermark shows either side. */
+          -webkit-mask-image: radial-gradient(ellipse 40% 74% at 50% 50%, #000 62%, transparent 100%);
+          mask-image: radial-gradient(ellipse 40% 74% at 50% 50%, #000 62%, transparent 100%);
+        }
+
+        @media (min-width: 900px) {
+          .hero__figure {
+            -webkit-mask-image: radial-gradient(ellipse 48% 74% at 50% 50%, #000 66%, transparent 100%);
+            mask-image: radial-gradient(ellipse 48% 74% at 50% 50%, #000 66%, transparent 100%);
+          }
         }
       `}</style>
     </section>

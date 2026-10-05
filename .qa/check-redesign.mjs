@@ -101,7 +101,8 @@ suites.hero = async (browser) => {
       h1: q("#hero h1")?.textContent.replace(/\s+/g, ""),
       lines: document.querySelectorAll(".hero__title .rv-mask").length,
       removed: document.querySelectorAll(".hero__summary, .hero__contact, .hero__scroll, .hero__frame").length,
-      mask: vcs.maskImage || vcs.webkitMaskImage,
+      mask: getComputedStyle(q(".hero__figure")).maskImage || getComputedStyle(q(".hero__figure")).webkitMaskImage,
+      blend: vcs.mixBlendMode,
       soundBg: getComputedStyle(sound).backgroundColor,
       soundW: sound.getBoundingClientRect().width,
       links: [...document.querySelectorAll(".hero__links > *")].map((n) => n.textContent.trim()),
@@ -114,7 +115,8 @@ suites.hero = async (browser) => {
   check("h1 is the role", h.h1.startsWith("FullStackSoftware&AppliedAIEngineer"), h.h1);
   check("role is set on two lines", h.lines === 2, h.lines);
   check("summary, contact row, scroll cue and frame are gone", h.removed === 0, h.removed);
-  check("video edges are feathered with a mask", String(h.mask).includes("gradient"), h.mask);
+  check("figure edges are feathered with a mask", String(h.mask).includes("gradient"), h.mask);
+  check("video's white backdrop is multiplied into the cream", h.blend === "multiply", h.blend);
   check("sound button is a navy circle", h.soundBg === NAVY && h.soundW <= 48, { bg: h.soundBg, w: h.soundW });
   check("text links are Contact and Résumé", h.links.join("|") === "Contact|Résumé ↓", h.links);
   check("role text does not sit on the figure", h.titleClearsPerson);
