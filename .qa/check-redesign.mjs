@@ -273,6 +273,35 @@ suites.work = async (browser) => {
   await mobile.context().close();
 };
 
+suites.certs = async (browser) => {
+  const page = await open(browser);
+  await scrollToId(page, "certifications");
+  check("two columns at 1440", (await cols(page, ".certs__grid")) === 2);
+  check("heading column is sticky", (await page.evaluate(() => getComputedStyle(document.querySelector(".certs__head")).position)) === "sticky");
+  check("three rows", (await page.locator(".certs__row").count()) === 3);
+
+  await page.locator(".certs__row").first().hover();
+  await page.waitForTimeout(800);
+  const hover = await page.evaluate(() => {
+    const row = document.querySelector(".certs__row");
+    const flood = row.querySelector(".certs__flood");
+    return {
+      bg: getComputedStyle(flood).backgroundColor,
+      scaleX: Number(getComputedStyle(flood).transform.replace("matrix(", "").split(",")[0]),
+      color: getComputedStyle(row).color,
+      accent: getComputedStyle(row, "::before").width,
+    };
+  });
+  check("hover floods the row navy", hover.bg === NAVY && hover.scaleX > 0.99, hover);
+  check("hovered row text turns cream", hover.color === "rgb(245, 241, 227)", hover.color);
+  check("hovered row has a 3px accent line", hover.accent === "3px", hover.accent);
+  await page.context().close();
+
+  const mobile = await open(browser, { width: 390, height: 844 });
+  check("one column at 390", (await cols(mobile, ".certs__grid")) === 1);
+  await mobile.context().close();
+};
+
 // --- runner ---
 const browser = await chromium.launch();
 for (const [name, run] of Object.entries(suites)) {

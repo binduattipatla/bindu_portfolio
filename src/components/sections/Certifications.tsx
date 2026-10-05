@@ -1,22 +1,24 @@
 "use client";
 
 import { CERTIFICATIONS } from "@/lib/data";
-import { TechLogo } from "@/components/ui/TechLogo";
 import { SectionTag } from "@/components/ui/SectionTag";
+import { TechLogo } from "@/components/ui/TechLogo";
 
 /**
- * Certifications — an "ink-flood" index. Each row floods black from the left
- * on hover/focus (pure CSS transform, no cursor tracking) and the row's text
- * flips to paper as the flood catches up.
+ * Certifications — the heading stays pinned on the left while the numbered
+ * list scrolls on the right. Each row floods navy from the left on
+ * hover/focus (pure CSS transform) and its text flips to cream.
  */
 export function Certifications() {
   return (
     <section id="certifications" className="section certs">
-      <div className="shell">
-        <SectionTag index="04" label="Certifications" />
-        <h2 className="certs__heading rv" style={{ ["--i" as string]: 1 }}>
-          Credentials, <span className="accent">verified</span>.
-        </h2>
+      <div className="shell certs__grid">
+        <div className="certs__head">
+          <SectionTag index="04" label="Certifications" />
+          <h2 className="certs__heading rv" style={{ ["--i" as string]: 1 }}>
+            Credentials, <span className="accent">verified</span>.
+          </h2>
+        </div>
 
         <ul className="certs__list">
           {CERTIFICATIONS.map((cert, i) => (
@@ -39,10 +41,17 @@ export function Certifications() {
       </div>
 
       <style jsx>{`
+        .certs__grid {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: 40px;
+          align-items: start;
+        }
+
         .certs__heading {
           font-size: clamp(1.9rem, 4vw, 2.6rem);
-          margin: 0.5em 0 1.2em;
-          max-width: 18ch;
+          margin: 0.5em 0 0;
+          max-width: 12ch;
         }
 
         .certs__list {
@@ -54,7 +63,7 @@ export function Certifications() {
           display: flex;
           align-items: center;
           gap: 18px;
-          padding: 22px 6px;
+          padding: 24px 18px;
           border-bottom: 1px solid var(--line);
           overflow: hidden;
           cursor: default;
@@ -67,10 +76,27 @@ export function Certifications() {
           color: var(--paper);
         }
 
+        /* Thin accent line on the leading edge of the flooded row. */
+        .certs__row::before {
+          content: "";
+          position: absolute;
+          inset: 0 auto 0 0;
+          width: 3px;
+          background: var(--sand);
+          z-index: 1;
+          transform: scaleY(0);
+          transition: transform 0.4s var(--ease);
+        }
+
+        .certs__row:hover::before,
+        .certs__row:focus-within::before {
+          transform: scaleY(1);
+        }
+
         .certs__flood {
           position: absolute;
           inset: 0;
-          background: var(--ink);
+          background: var(--navy);
           transform: scaleX(0);
           transform-origin: left center;
           transition: transform 0.5s var(--ease);
@@ -110,7 +136,7 @@ export function Certifications() {
         .certs__text {
           display: flex;
           flex-direction: column;
-          gap: 2px;
+          gap: 4px;
           flex: 1;
           min-width: 0;
         }
@@ -140,6 +166,18 @@ export function Certifications() {
         .certs__row:focus-within .certs__mark {
           opacity: 1;
           transform: scale(1);
+        }
+
+        @media (min-width: 900px) {
+          .certs__grid {
+            grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+            gap: 64px;
+          }
+
+          .certs__head {
+            position: sticky;
+            top: 120px;
+          }
         }
       `}</style>
     </section>
