@@ -302,6 +302,62 @@ suites.certs = async (browser) => {
   await mobile.context().close();
 };
 
+suites.experience = async (browser) => {
+  const sides = (page) =>
+    page.evaluate(() => {
+      const rail = document.querySelector(".experience__rail").getBoundingClientRect();
+      const railX = rail.left + rail.width / 2;
+      return [...document.querySelectorAll(".experience__card")].map((c) => {
+        const r = c.getBoundingClientRect();
+        return r.left + r.width / 2 < railX ? "L" : "R";
+      });
+    });
+  const walk = async (page) => {
+    const n = await page.locator(".experience__item").count();
+    for (let i = 0; i < n; i++) {
+      await page.locator(".experience__item").nth(i).scrollIntoViewIfNeeded();
+      await page.waitForTimeout(900);
+    }
+    await page.waitForTimeout(1500); // let the last spring settle
+    return page.evaluate(() => [...document.querySelectorAll(".experience__card")].map((c) => getComputedStyle(c).opacity));
+  };
+
+  const page = await open(browser);
+  await scrollToId(page, "experience");
+  const e = await page.evaluate(() => ({
+    years: [...document.querySelectorAll(".experience__year")].map((y) => y.textContent),
+    hidden: [...document.querySelectorAll(".experience__year")].every((y) => y.getAttribute("aria-hidden") === "true"),
+    yearSize: parseFloat(getComputedStyle(document.querySelector(".experience__year")).fontSize),
+    kindBg: getComputedStyle(document.querySelector(".experience__kind")).backgroundColor,
+    bullets: document.querySelectorAll(".experience__bullets li").length,
+  }));
+  check("years are 2020, 2021, 2023, 2025", e.years.join() === "2020,2021,2023,2025", e.years);
+  check("years are decorative", e.hidden);
+  check("years are huge on desktop", e.yearSize >= 64, e.yearSize);
+  check("kind tag is a navy pill", e.kindBg === NAVY, e.kindBg);
+  check("all 18 bullets are present", e.bullets === 18, e.bullets);
+  check("cards alternate left and right of the line", (await sides(page)).join("") === "LRLR", await sides(page));
+  check("every card is fully visible after scrolling through", (await walk(page)).every((o) => o === "1"));
+  const fill = await page.evaluate(() =>
+    Number(getComputedStyle(document.querySelector(".experience__rail-fill")).transform.replace("matrix(", "").split(",")[3])
+  );
+  check("line has drawn with scroll", fill > 0.3, fill);
+  await page.context().close();
+
+  const mobile = await open(browser, { width: 390, height: 844 });
+  await scrollToId(mobile, "experience");
+  check("mobile puts every card to the right of the line", (await sides(mobile)).join("") === "RRRR", await sides(mobile));
+  await walk(mobile);
+  const over = await mobile.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  check("no sideways overflow on mobile", over);
+  await mobile.context().close();
+
+  const reduced = await open(browser, { reducedMotion: "reduce" });
+  await scrollToId(reduced, "experience");
+  check("reduced motion still shows every card", (await walk(reduced)).every((o) => o === "1"));
+  await reduced.context().close();
+};
+
 // --- runner ---
 const browser = await chromium.launch();
 for (const [name, run] of Object.entries(suites)) {
