@@ -86,6 +86,50 @@ suites.nav = async (browser) => {
   await mobile.context().close();
 };
 
+suites.hero = async (browser) => {
+  const page = await open(browser);
+  const h = await page.evaluate(() => {
+    const q = (s) => document.querySelector(s);
+    const video = q(".hero__video");
+    const vcs = getComputedStyle(video);
+    const sound = q(".hero__sound");
+    const title = q(".hero__title").getBoundingClientRect();
+    const fig = q(".hero__figure").getBoundingClientRect();
+    return {
+      watermark: q(".hero__watermark")?.textContent,
+      watermarkHidden: q(".hero__watermark")?.getAttribute("aria-hidden"),
+      h1: q("#hero h1")?.textContent.replace(/\s+/g, ""),
+      lines: document.querySelectorAll(".hero__title .rv-mask").length,
+      removed: document.querySelectorAll(".hero__summary, .hero__contact, .hero__scroll, .hero__frame").length,
+      mask: vcs.maskImage || vcs.webkitMaskImage,
+      soundBg: getComputedStyle(sound).backgroundColor,
+      soundW: sound.getBoundingClientRect().width,
+      links: [...document.querySelectorAll(".hero__links > *")].map((n) => n.textContent.trim()),
+      // The person fills roughly the middle third of the 4:5 frame.
+      titleClearsPerson: title.right <= fig.left + fig.width * 0.34,
+      heroH: q("#hero").getBoundingClientRect().height,
+    };
+  });
+  check("watermark reads BINDU and is decorative", h.watermark === "BINDU" && h.watermarkHidden === "true", h.watermark);
+  check("h1 is the role", h.h1.startsWith("FullStackSoftware&AppliedAIEngineer"), h.h1);
+  check("role is set on two lines", h.lines === 2, h.lines);
+  check("summary, contact row, scroll cue and frame are gone", h.removed === 0, h.removed);
+  check("video edges are feathered with a mask", String(h.mask).includes("gradient"), h.mask);
+  check("sound button is a navy circle", h.soundBg === NAVY && h.soundW <= 48, { bg: h.soundBg, w: h.soundW });
+  check("text links are Contact and Résumé", h.links.join("|") === "Contact|Résumé ↓", h.links);
+  check("role text does not sit on the figure", h.titleClearsPerson);
+  check("hero fills the viewport", h.heroH >= 900, h.heroH);
+
+  await page.mouse.wheel(0, 500);
+  await page.waitForTimeout(900);
+  const scale = await page.evaluate(() => {
+    const m = getComputedStyle(document.querySelector(".hero__figure")).transform;
+    return m === "none" ? 1 : Number(m.replace("matrix(", "").split(",")[0]);
+  });
+  check("figure scales down on scroll", scale < 0.99, scale);
+  await page.context().close();
+};
+
 // --- runner ---
 const browser = await chromium.launch();
 for (const [name, run] of Object.entries(suites)) {

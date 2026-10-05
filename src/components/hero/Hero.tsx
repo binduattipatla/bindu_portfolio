@@ -1,19 +1,31 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { PROFILE } from "@/lib/data";
 import { useScrollTo } from "@/lib/scroll";
 
+// The role is set over two lines, broken after the ampersand.
+const amp = PROFILE.role.indexOf("&");
+const ROLE_LINES =
+  amp === -1 ? [PROFILE.role] : [PROFILE.role.slice(0, amp + 1), PROFILE.role.slice(amp + 1).trim()];
+
 /**
- * Hero: looping self-intro video (muted autoplay per browser policy, with an
- * explicit sound toggle since the clip has real audio), name/role, CTAs, and
- * contact line. No cursor-tracking or 3D — the video itself carries the
- * motion.
+ * Hero: the first name as a giant watermark, the looping self-intro video
+ * standing in front of it with feathered edges (the clip has a white studio
+ * backdrop, not transparency), the role bottom-left and the CTAs bottom-right.
+ * The clip has real audio, so the floating button toggles sound.
  */
 export function Hero() {
   const scrollTo = useScrollTo();
+  const sectionRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [muted, setMuted] = useState(true);
+  const reduced = useReducedMotion();
+
+  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start start", "end start"] });
+  const scale = useTransform(scrollYProgress, [0, 1], [1, 0.92]);
+  const y = useTransform(scrollYProgress, [0, 1], [0, 60]);
 
   const toggleSound = () => {
     const el = videoRef.current;
@@ -27,281 +39,229 @@ export function Hero() {
   };
 
   return (
-    <section id="hero" className="hero">
-      <div className="shell hero__grid">
-        <div className="hero__copy">
+    <section id="hero" className="hero" ref={sectionRef}>
+      <div className="hero__watermark" aria-hidden="true">
+        {PROFILE.firstName}
+      </div>
+
+      <div className="hero__stage">
+        <motion.div className="hero__figure" style={reduced ? undefined : { scale, y }}>
+          <video
+            ref={videoRef}
+            className="hero__video"
+            width={768}
+            height={960}
+            autoPlay
+            muted
+            loop
+            playsInline
+            poster="/hero/poster.jpg"
+            aria-label={`${PROFILE.name} introducing herself`}
+          >
+            <source src="/hero/hero.webm" type="video/webm" />
+            <source src="/hero/hero.mp4" type="video/mp4" />
+          </video>
+        </motion.div>
+      </div>
+
+      <button
+        type="button"
+        className="hero__sound"
+        onClick={toggleSound}
+        aria-pressed={!muted}
+        aria-label={muted ? "Turn sound on" : "Turn sound off"}
+      >
+        {muted ? (
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <path d="M4 10v4h4l5 4V6l-5 4H4Z" />
+            <path d="m16 9 5 6M21 9l-5 6" strokeLinecap="round" />
+          </svg>
+        ) : (
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <path d="M4 10v4h4l5 4V6l-5 4H4Z" />
+            <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" strokeLinecap="round" />
+          </svg>
+        )}
+      </button>
+
+      <div className="shell hero__foot">
+        <div className="hero__id">
           <p className="section-tag rv" style={{ ["--i" as string]: 0 }}>
-            {PROFILE.role}
+            Hi, I&rsquo;m {PROFILE.name}
           </p>
-
           <h1 className="hero__title">
-            <span className="rv-mask" style={{ ["--i" as string]: 1 }}>
-              <span>Hi, I&rsquo;m</span>
-            </span>
-            <span className="rv-mask" style={{ ["--i" as string]: 2 }}>
-              <span>
-                {PROFILE.name.split(" ")[0]} <span className="accent">{PROFILE.name.split(" ").slice(1).join(" ")}</span>
+            {ROLE_LINES.map((line, i) => (
+              <span key={line} className="rv-mask" style={{ ["--i" as string]: i + 1 }}>
+                <span>
+                  {line}
+                  {i === ROLE_LINES.length - 1 && (
+                    <span className="accent" aria-hidden="true">
+                      .
+                    </span>
+                  )}
+                </span>
               </span>
-            </span>
+            ))}
           </h1>
-
-          <p className="hero__summary rv" style={{ ["--i" as string]: 3 }}>
-            {PROFILE.resumeSummary}
-          </p>
-
-          <div className="hero__actions rv" style={{ ["--i" as string]: 4 }}>
-            <button type="button" className="btn btn-primary" onClick={() => scrollTo("work")}>
-              View Work
-            </button>
-            <a href={PROFILE.resumeHref} download className="btn btn-secondary">
-              Résumé ↓
-            </a>
-          </div>
-
-          <dl className="hero__contact rv" style={{ ["--i" as string]: 5 }}>
-            <div>
-              <dt>Email</dt>
-              <dd>
-                <a href={`mailto:${PROFILE.email}`}>{PROFILE.email}</a>
-              </dd>
-            </div>
-            <div>
-              <dt>Phone</dt>
-              <dd>
-                <a href={PROFILE.phoneHref}>{PROFILE.phone}</a>
-              </dd>
-            </div>
-            <div>
-              <dt>LinkedIn</dt>
-              <dd>
-                <a href={PROFILE.linkedin} target="_blank" rel="noreferrer">
-                  {PROFILE.linkedinLabel}
-                </a>
-              </dd>
-            </div>
-          </dl>
         </div>
 
-        <div className="hero__media rv" style={{ ["--i" as string]: 2 }}>
-          <div className="hero__frame">
-            <video
-              ref={videoRef}
-              className="hero__video"
-              width={768}
-              height={960}
-              autoPlay
-              muted
-              loop
-              playsInline
-              poster="/hero/poster.jpg"
-              aria-label={`${PROFILE.name} introducing herself`}
-            >
-              <source src="/hero/hero.webm" type="video/webm" />
-              <source src="/hero/hero.mp4" type="video/mp4" />
-            </video>
-            <button
-              type="button"
-              className="hero__sound"
-              onClick={toggleSound}
-              aria-pressed={!muted}
-              aria-label={muted ? "Turn sound on" : "Turn sound off"}
-            >
-              {muted ? (
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6">
-                  <path d="M4 10v4h4l5 4V6l-5 4H4Z" />
-                  <path d="m16 9 5 6M21 9l-5 6" strokeLinecap="round" />
-                </svg>
-              ) : (
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6">
-                  <path d="M4 10v4h4l5 4V6l-5 4H4Z" />
-                  <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" strokeLinecap="round" />
-                </svg>
-              )}
-              <span>{muted ? "Sound off" : "Sound on"}</span>
+        <div className="hero__cta rv" style={{ ["--i" as string]: 3 }}>
+          <button type="button" className="btn btn-primary" onClick={() => scrollTo("work")}>
+            View Work <span aria-hidden="true">→</span>
+          </button>
+          <div className="hero__links">
+            <button type="button" onClick={() => scrollTo("contact")}>
+              Contact
             </button>
+            <a href={PROFILE.resumeHref} download>
+              Résumé ↓
+            </a>
           </div>
         </div>
       </div>
 
-      <button type="button" className="hero__scroll" onClick={() => scrollTo("about")} aria-label="Scroll to About">
-        <span className="hero__scroll-line" />
-        Scroll
-      </button>
-
       <style jsx>{`
         .hero {
           position: relative;
-          padding-top: calc(72px + clamp(48px, 8vh, 96px));
-          padding-bottom: clamp(64px, 10vh, 120px);
           min-height: 100svh;
           display: flex;
           flex-direction: column;
-          justify-content: center;
-        }
-
-        .hero__grid {
-          display: grid;
-          grid-template-columns: 1fr;
-          gap: 48px;
-          align-items: center;
-        }
-
-        .hero__title {
-          font-size: clamp(2.6rem, 7vw, 4.75rem);
-          margin: 0.4em 0 0.5em;
-        }
-
-        .hero__title .rv-mask {
-          display: block;
-        }
-
-        .hero__summary {
-          max-width: 56ch;
-          color: var(--ink-2);
-          font-size: 1.05rem;
-          line-height: 1.65;
-        }
-
-        .hero__actions {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 14px;
-          margin-top: 2em;
-        }
-
-        .hero__contact {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 28px;
-          margin-top: 2.6em;
-          padding-top: 1.6em;
-          border-top: 1px solid var(--line);
-        }
-
-        .hero__contact dt {
-          font-family: var(--font-mono);
-          font-size: 0.68rem;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
-          color: var(--faint);
-          margin-bottom: 0.35em;
-        }
-
-        .hero__contact dd {
-          margin: 0;
-          font-size: 0.9rem;
-        }
-
-        .hero__contact a:hover {
-          text-decoration: underline;
-          text-underline-offset: 3px;
-        }
-
-        .hero__media {
-          display: flex;
-          justify-content: center;
-        }
-
-        .hero__frame {
-          position: relative;
-          width: min(100%, 380px);
-          aspect-ratio: 4 / 5;
-          border-radius: 28px;
+          justify-content: flex-end;
           overflow: hidden;
-          background: var(--card);
-          box-shadow: inset 0 0 0 1px var(--line);
+          padding-bottom: clamp(28px, 5vh, 56px);
+        }
+
+        .hero__watermark {
+          position: absolute;
+          left: 50%;
+          top: 42%;
+          transform: translate(-50%, -50%);
+          z-index: 0;
+          font-size: 27vw;
+          font-weight: 800;
+          letter-spacing: -0.04em;
+          line-height: 0.8;
+          text-transform: uppercase;
+          white-space: nowrap;
+          color: var(--soft);
+          user-select: none;
+          pointer-events: none;
+        }
+
+        .hero__stage {
+          position: absolute;
+          inset: 64px 0 clamp(220px, 32svh, 280px) 0;
+          z-index: 1;
+          display: flex;
+          justify-content: center;
+          align-items: flex-end;
+          pointer-events: none;
         }
 
         .hero__video {
           width: 100%;
           height: 100%;
           object-fit: cover;
-          mix-blend-mode: multiply;
+          /* Narrow on phones, where the frame spans the screen, so the watermark shows either side. */
+          -webkit-mask-image: radial-gradient(ellipse 40% 74% at 50% 50%, #000 62%, transparent 100%);
+          mask-image: radial-gradient(ellipse 40% 74% at 50% 50%, #000 62%, transparent 100%);
         }
 
         .hero__sound {
           position: absolute;
-          left: 14px;
-          bottom: 14px;
+          top: 88px;
+          right: var(--gutter);
+          z-index: 3;
+          width: 44px;
+          height: 44px;
+          border-radius: 50%;
           display: inline-flex;
           align-items: center;
-          gap: 0.5em;
-          padding: 0.55em 0.9em;
-          font-size: 0.74rem;
-          font-weight: 600;
-          color: var(--ink);
-          background: color-mix(in srgb, var(--paper) 88%, transparent);
-          backdrop-filter: blur(6px);
-          border-radius: 999px;
-          box-shadow: inset 0 0 0 1px var(--line);
-          transition: transform 0.3s var(--ease), background-color 0.3s var(--ease);
+          justify-content: center;
+          background: var(--navy);
+          color: var(--paper);
+          box-shadow: 0 14px 30px -12px rgba(30, 34, 53, 0.5);
+          transition: transform 0.3s var(--ease);
         }
 
         .hero__sound:hover {
           transform: translateY(-2px);
         }
 
-        .hero__scroll {
-          position: absolute;
-          left: var(--gutter);
-          bottom: clamp(20px, 4vh, 40px);
-          display: inline-flex;
-          align-items: center;
-          gap: 10px;
-          font-family: var(--font-mono);
-          font-size: 0.72rem;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
-          color: var(--mute);
-        }
-
-        .hero__scroll-line {
-          width: 28px;
-          height: 1px;
-          background: var(--faint);
+        .hero__foot {
           position: relative;
-          overflow: hidden;
+          z-index: 2;
+          display: flex;
+          flex-direction: column;
+          gap: 24px;
         }
 
-        .hero__scroll-line::after {
-          content: "";
-          position: absolute;
-          inset: 0;
-          background: var(--ink);
-          transform: translateX(-100%);
-          animation: scrollLine 2.4s var(--ease) infinite;
+        .hero__title {
+          font-size: clamp(2rem, 3.3vw, 3.3rem);
+          margin-top: 0.45em;
+          line-height: 1.02;
         }
 
-        @keyframes scrollLine {
-          0% {
-            transform: translateX(-100%);
-          }
-          50% {
-            transform: translateX(0);
-          }
-          100% {
-            transform: translateX(100%);
-          }
+        .hero__title .rv-mask {
+          display: block;
+          padding-bottom: 0.08em;
         }
 
-        @media (prefers-reduced-motion: reduce) {
-          .hero__scroll-line::after {
-            animation: none;
-            transform: translateX(0);
-          }
+        .hero__cta {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 14px;
         }
 
-        @media (min-width: 960px) {
-          .hero__grid {
-            grid-template-columns: 1.15fr 0.85fr;
-            gap: 64px;
+        .hero__links {
+          display: flex;
+          gap: 22px;
+          font-size: 0.86rem;
+          font-weight: 500;
+          color: var(--ink-2);
+        }
+
+        .hero__links :global(a:hover),
+        .hero__links button:hover {
+          color: var(--ink);
+          text-decoration: underline;
+          text-underline-offset: 4px;
+        }
+
+        @media (min-width: 900px) {
+          .hero__stage {
+            inset: 5svh 0 0 0;
           }
 
-          .hero__frame {
-            width: 100%;
-            max-width: 420px;
-            margin-left: auto;
+          .hero__video {
+            -webkit-mask-image: radial-gradient(ellipse 48% 74% at 50% 50%, #000 66%, transparent 100%);
+            mask-image: radial-gradient(ellipse 48% 74% at 50% 50%, #000 66%, transparent 100%);
           }
+
+          .hero__foot {
+            flex-direction: row;
+            justify-content: space-between;
+            align-items: flex-end;
+          }
+
+          .hero__id {
+            max-width: min(34vw, 470px);
+          }
+
+          .hero__cta {
+            align-items: flex-end;
+          }
+        }
+      `}</style>
+
+      <style jsx global>{`
+        .hero__figure {
+          height: 100%;
+          aspect-ratio: 4 / 5;
+          max-width: 100%;
+          transform-origin: 50% 100%;
+          will-change: transform;
         }
       `}</style>
     </section>
