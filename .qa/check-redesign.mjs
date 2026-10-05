@@ -50,6 +50,42 @@ suites.tokens = async (browser) => {
   await page.context().close();
 };
 
+suites.nav = async (browser) => {
+  const page = await open(browser);
+  const top = await page.evaluate(() => ({
+    name: getComputedStyle(document.querySelector(".nav__name")).opacity,
+    blur: getComputedStyle(document.querySelector(".nav__links")).backdropFilter,
+    removed: document.querySelectorAll(".nav__progress, .nav__resume, .nav__link-index").length,
+    links: document.querySelectorAll(".nav__link").length,
+  }));
+  check("name shows beside the monogram at the top", top.name === "1", top.name);
+  check("link pill is frosted", top.blur.includes("blur"), top.blur);
+  check("progress line, nav résumé and link numbers are gone", top.removed === 0, top.removed);
+  check("six nav links", top.links === 6, top.links);
+
+  await scrollToId(page, "skills");
+  const scrolled = await page.evaluate(() => {
+    const active = document.querySelector(".nav__link.is-active");
+    return {
+      name: getComputedStyle(document.querySelector(".nav__name")).opacity,
+      activeText: active?.textContent,
+      activeBg: active ? getComputedStyle(active).backgroundColor : null,
+    };
+  });
+  check("name hides after scrolling", scrolled.name === "0", scrolled.name);
+  check("active link is Skills", scrolled.activeText === "Skills", scrolled.activeText);
+  check("active link is a navy pill", scrolled.activeBg === NAVY, scrolled.activeBg);
+  await page.context().close();
+
+  const mobile = await open(browser, { width: 390, height: 844 });
+  const m = await mobile.evaluate(() => ({
+    pill: getComputedStyle(document.querySelector(".nav__links")).display,
+    toggle: getComputedStyle(document.querySelector(".nav__toggle")).display,
+  }));
+  check("mobile hides the pill and shows the menu button", m.pill === "none" && m.toggle !== "none", m);
+  await mobile.context().close();
+};
+
 // --- runner ---
 const browser = await chromium.launch();
 for (const [name, run] of Object.entries(suites)) {

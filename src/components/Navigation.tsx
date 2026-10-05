@@ -5,10 +5,10 @@ import { NAV, PROFILE } from "@/lib/data";
 import { useScrollTo } from "@/lib/scroll";
 
 /**
- * Fixed header: brand mark, numbered section links, résumé download, and a
- * 2px scroll-progress hairline fed by the `--scroll-progress` CSS var that
- * ScrollProvider updates on every frame. Mobile gets a full-screen index-card
- * style menu instead of a dropdown.
+ * Fixed chrome: the monogram (with the full name beside it until the page
+ * scrolls) on the left, and a frosted pill of section links on the right
+ * whose active link fills navy. Below 860px the pill gives way to a
+ * full-screen index-card style menu.
  */
 export function Navigation() {
   const scrollTo = useScrollTo();
@@ -63,15 +63,15 @@ export function Navigation() {
 
   return (
     <header className={`nav ${scrolled ? "nav--scrolled" : ""}`}>
-      <div className="nav__progress" style={{ transform: "scaleX(var(--scroll-progress))" }} aria-hidden="true" />
-      <div className="shell nav__bar">
+      <div className="nav__bar">
         <button
           type="button"
           className="nav__brand"
           onClick={() => go("hero")}
           aria-label={`${PROFILE.name} — back to top`}
         >
-          {PROFILE.initials}
+          <span className="nav__mark">{PROFILE.initials}</span>
+          <span className="nav__name">{PROFILE.name}</span>
         </button>
 
         <nav className="nav__links" aria-label="Primary">
@@ -80,21 +80,13 @@ export function Navigation() {
               key={item.href}
               type="button"
               className={`nav__link ${active === item.href ? "is-active" : ""}`}
+              aria-current={active === item.href ? "true" : undefined}
               onClick={() => go(item.href)}
             >
-              <span className="nav__link-index">{item.index}</span>
               {item.label}
             </button>
           ))}
         </nav>
-
-        <a
-          href={PROFILE.resumeHref}
-          download
-          className="btn btn-secondary nav__resume"
-        >
-          Résumé ↓
-        </a>
 
         <button
           type="button"
@@ -126,103 +118,100 @@ export function Navigation() {
       <style jsx>{`
         .nav {
           position: fixed;
-          top: 0;
-          left: 0;
-          right: 0;
+          inset: 0 0 auto 0;
           z-index: 100;
-          background: color-mix(in srgb, var(--paper) 88%, transparent);
-          backdrop-filter: blur(10px);
-          -webkit-backdrop-filter: blur(10px);
-          border-bottom: 1px solid transparent;
-          transition: border-color 0.4s var(--ease), background-color 0.4s var(--ease);
-        }
-
-        .nav--scrolled {
-          border-bottom-color: var(--line);
-        }
-
-        .nav__progress {
-          position: absolute;
-          top: 0;
-          left: 0;
-          width: 100%;
-          height: 2px;
-          background: var(--ink);
-          transform-origin: left center;
-          will-change: transform;
+          pointer-events: none;
         }
 
         .nav__bar {
+          position: relative;
+          z-index: 1;
           display: flex;
           align-items: center;
+          justify-content: space-between;
           gap: 24px;
-          height: 72px;
+          padding: 16px var(--gutter);
+        }
+
+        .nav__brand,
+        .nav__links,
+        .nav__toggle {
+          pointer-events: auto;
         }
 
         .nav__brand {
+          display: inline-flex;
+          align-items: center;
+          gap: 12px;
+        }
+
+        .nav__mark {
           font-family: var(--font-mono);
           font-weight: 700;
-          font-size: 0.95rem;
+          font-size: 0.9rem;
           letter-spacing: 0.04em;
-          border: 1px solid var(--line);
+          width: 42px;
+          height: 42px;
           border-radius: 50%;
-          width: 38px;
-          height: 38px;
           display: inline-flex;
           align-items: center;
           justify-content: center;
           flex-shrink: 0;
+          background: color-mix(in srgb, var(--card) 80%, transparent);
+          backdrop-filter: blur(12px);
+          -webkit-backdrop-filter: blur(12px);
+          box-shadow: inset 0 0 0 1px var(--line);
           transition: background-color 0.3s var(--ease), color 0.3s var(--ease), transform 0.3s var(--ease);
         }
 
-        .nav__brand:hover {
-          background: var(--ink);
+        .nav__brand:hover .nav__mark {
+          background: var(--navy);
           color: var(--paper);
           transform: translateY(-1px);
+        }
+
+        .nav__name {
+          font-weight: 600;
+          font-size: 0.95rem;
+          letter-spacing: -0.01em;
+          white-space: nowrap;
+          transition: opacity 0.4s var(--ease), transform 0.4s var(--ease);
+        }
+
+        .nav--scrolled .nav__name {
+          opacity: 0;
+          transform: translateX(-8px);
         }
 
         .nav__links {
           display: none;
           align-items: center;
-          gap: 4px;
-          margin-right: auto;
+          gap: 2px;
+          padding: 5px;
+          border-radius: 999px;
+          background: color-mix(in srgb, var(--card) 72%, transparent);
+          backdrop-filter: blur(14px);
+          -webkit-backdrop-filter: blur(14px);
+          box-shadow: inset 0 0 0 1px var(--line), 0 18px 40px -24px rgba(30, 34, 53, 0.35);
         }
 
         .nav__link {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.5em;
-          padding: 0.5em 0.9em;
-          font-size: 0.86rem;
+          padding: 0.55em 1em;
+          font-size: 0.84rem;
           font-weight: 500;
-          color: var(--mute);
+          color: var(--ink-2);
           border-radius: 999px;
           transition: color 0.25s var(--ease), background-color 0.25s var(--ease);
         }
 
         .nav__link:hover {
           color: var(--ink);
-        }
-
-        .nav__link.is-active {
-          color: var(--ink);
           background: var(--soft);
         }
 
-        .nav__link-index {
-          font-family: var(--font-mono);
-          font-size: 0.7rem;
-          color: var(--faint);
-        }
-
-        .nav__link.is-active .nav__link-index {
-          color: var(--mute);
-        }
-
-        .nav__resume {
-          display: none;
-          padding: 0.65em 1.3em;
-          font-size: 0.82rem;
+        .nav__link.is-active {
+          color: var(--paper);
+          background: var(--navy);
         }
 
         .nav__toggle {
@@ -231,14 +220,18 @@ export function Navigation() {
           justify-content: center;
           align-items: center;
           gap: 5px;
-          width: 38px;
-          height: 38px;
-          margin-left: auto;
+          width: 42px;
+          height: 42px;
+          border-radius: 50%;
+          background: color-mix(in srgb, var(--card) 80%, transparent);
+          backdrop-filter: blur(12px);
+          -webkit-backdrop-filter: blur(12px);
+          box-shadow: inset 0 0 0 1px var(--line);
         }
 
         .nav__toggle span {
           display: block;
-          width: 20px;
+          width: 18px;
           height: 1.5px;
           background: var(--ink);
           transition: transform 0.3s var(--ease), opacity 0.3s var(--ease);
@@ -254,12 +247,12 @@ export function Navigation() {
 
         .nav__sheet {
           position: fixed;
-          inset: 72px 0 0 0;
+          inset: 0;
           background: var(--paper);
           display: flex;
           flex-direction: column;
           justify-content: space-between;
-          padding: 32px var(--gutter) 48px;
+          padding: 96px var(--gutter) 48px;
           transform: translateY(-8px);
           opacity: 0;
           pointer-events: none;
@@ -293,7 +286,7 @@ export function Navigation() {
           font-family: var(--font-mono);
           font-size: 0.85rem;
           font-weight: 400;
-          color: var(--faint);
+          color: var(--mute);
         }
 
         .nav__sheet-resume {
@@ -302,10 +295,6 @@ export function Navigation() {
 
         @media (min-width: 860px) {
           .nav__links {
-            display: inline-flex;
-          }
-
-          .nav__resume {
             display: inline-flex;
           }
 
