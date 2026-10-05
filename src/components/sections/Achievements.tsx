@@ -1,37 +1,62 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { motion } from "framer-motion";
 import { ACHIEVEMENTS, type Achievement } from "@/lib/data";
+import { SectionTag } from "@/components/ui/SectionTag";
 import { TechLogo } from "@/components/ui/TechLogo";
 import { prefersReducedMotion, useCountUp } from "@/lib/hooks";
-import { SectionTag } from "@/components/ui/SectionTag";
 
-function AchievementCard({ item }: { item: Achievement }) {
+// Resting tilt and vertical offset per card, so the row reads as a dealt hand.
+const FAN = [
+  { rotate: -4, y: 10 },
+  { rotate: 2.5, y: -14 },
+  { rotate: -2, y: 18 },
+  { rotate: 3.5, y: -6 },
+  { rotate: -3, y: 14 },
+  { rotate: 2, y: -10 },
+];
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+function AchievementCard({ item, index, total }: { item: Achievement; index: number; total: number }) {
   const { ref, value } = useCountUp(item.value, 1200);
   const display = item.value % 1 === 0 ? Math.round(value) : value.toFixed(1);
+  const fan = FAN[index % FAN.length];
 
   return (
-    <article className="achievement card card--active">
-      <div className="achievement__logo">
-        <TechLogo logo={item.logo} glyph={item.glyph} label={item.label} size={26} glow />
+    <motion.article
+      className="achievement card card--active"
+      initial={false}
+      animate={{ rotate: fan.rotate, y: fan.y, scale: 1 }}
+      whileHover={{ rotate: 0, y: fan.y - 22, scale: 1.03 }}
+      transition={{ type: "spring", stiffness: 260, damping: 20 }}
+    >
+      <div className="achievement__top">
+        <div className="achievement__logo">
+          <TechLogo logo={item.logo} glyph={item.glyph} label={item.label} size={28} glow />
+        </div>
+        <span className="achievement__count">
+          {pad(index + 1)} / {pad(total)}
+        </span>
       </div>
-      <p className="achievement__value">
-        {item.prefix}
-        <span ref={ref}>{display}</span>
-        {item.suffix}
-      </p>
       <p className="achievement__label">{item.label}</p>
       <p className="achievement__caption">{item.caption}</p>
       <p className="achievement__detail">{item.detail}</p>
-    </article>
+      <p className="achievement__value">
+        {item.prefix}
+        <span ref={ref}>{display}</span>
+        <span className="achievement__suffix">{item.suffix}</span>
+      </p>
+    </motion.article>
   );
 }
 
 /**
- * Achievements — a "pinned" horizontal gallery: the section holds scroll for
- * a stretch of vertical distance while a CSS-sticky track translates
- * horizontally, driven by a small rAF loop (no GSAP/ScrollTrigger). Falls
- * back to a plain swipeable row under prefers-reduced-motion.
+ * Achievements — a fanned row of overlapping cards. On desktop the section
+ * pins while a CSS-sticky track drifts sideways, driven by a small rAF loop.
+ * Below 900px, and under prefers-reduced-motion, it is a plain swipeable row
+ * with no overlap or tilt.
  */
 export function Achievements() {
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -43,9 +68,14 @@ export function Achievements() {
     const track = trackRef.current;
     if (!wrapper || !track) return;
 
+    const desktop = window.matchMedia("(min-width: 900px)");
     let raf = 0;
     const update = () => {
       raf = 0;
+      if (!desktop.matches) {
+        track.style.transform = "";
+        return;
+      }
       const rect = wrapper.getBoundingClientRect();
       const vh = window.innerHeight;
       const scrollable = rect.height - vh;
@@ -82,8 +112,8 @@ export function Achievements() {
       <div ref={wrapperRef} className="achievements__wrapper">
         <div className="achievements__sticky">
           <div ref={trackRef} className="achievements__track">
-            {ACHIEVEMENTS.map((item) => (
-              <AchievementCard key={item.id} item={item} />
+            {ACHIEVEMENTS.map((item, i) => (
+              <AchievementCard key={item.id} item={item} index={i} total={ACHIEVEMENTS.length} />
             ))}
             <div className="achievements__spacer" aria-hidden="true" />
           </div>
@@ -92,7 +122,7 @@ export function Achievements() {
 
       <style jsx>{`
         .achievements__head {
-          padding-bottom: clamp(32px, 6vh, 56px);
+          padding-bottom: clamp(24px, 4vh, 40px);
         }
 
         .achievements__heading {
@@ -101,95 +131,140 @@ export function Achievements() {
           max-width: 18ch;
         }
 
-        .achievements__wrapper {
-          position: relative;
-          height: 260vh;
-        }
-
         .achievements__sticky {
-          position: sticky;
-          top: 0;
-          height: 100vh;
-          display: flex;
-          align-items: center;
-          overflow: hidden;
+          overflow-x: auto;
+          scroll-snap-type: x mandatory;
+          padding-block: 16px 48px;
         }
 
         .achievements__track {
           display: flex;
-          gap: 20px;
+          gap: 14px;
           padding-left: var(--gutter);
-          will-change: transform;
+          width: max-content;
         }
 
         .achievements__spacer {
           flex: 0 0 var(--gutter);
         }
 
-        @media (prefers-reduced-motion: reduce) {
+        @media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
           .achievements__wrapper {
-            height: auto;
+            position: relative;
+            height: 260vh;
           }
 
           .achievements__sticky {
-            position: static;
-            height: auto;
-            overflow-x: auto;
-            scroll-snap-type: x mandatory;
-            padding-bottom: 12px;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+            scroll-snap-type: none;
+            padding-block: 0;
           }
 
           .achievements__track {
-            transform: none !important;
+            gap: 0;
+            padding-left: calc(var(--gutter) + 24px);
+            will-change: transform;
           }
         }
       `}</style>
 
       <style jsx global>{`
         .achievement {
-          flex: 0 0 min(78vw, 320px);
-          padding: 32px 28px;
+          position: relative;
+          flex: 0 0 min(78vw, 300px);
+          display: flex;
+          flex-direction: column;
+          padding: 26px 26px 28px;
           scroll-snap-align: start;
         }
 
+        .achievement:hover {
+          z-index: 5;
+        }
+
+        .achievement__top {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          margin-bottom: 22px;
+        }
+
         .achievement__logo {
-          width: 44px;
-          height: 44px;
+          width: 56px;
+          height: 56px;
           display: flex;
           align-items: center;
           justify-content: center;
-          margin-bottom: 20px;
+          background: var(--paper);
+          border-radius: 16px;
+          box-shadow: inset 0 0 0 1px var(--line);
         }
 
-        .achievement__value {
-          font-family: var(--font-display);
-          font-size: clamp(2.4rem, 5vw, 3.2rem);
-          font-weight: 700;
-          letter-spacing: -0.03em;
-          line-height: 1;
+        .achievement__count {
+          font-family: var(--font-mono);
+          font-size: 0.68rem;
+          letter-spacing: 0.08em;
+          color: var(--mute);
         }
 
         .achievement__label {
-          margin-top: 10px;
-          font-size: 1rem;
-          color: var(--ink-2);
-          font-weight: 600;
+          font-size: 1.05rem;
+          font-weight: 700;
+          letter-spacing: -0.02em;
+          line-height: 1.2;
         }
 
         .achievement__caption {
-          margin-top: 14px;
+          margin-top: 10px;
           font-family: var(--font-mono);
-          font-size: 0.68rem;
-          letter-spacing: 0.06em;
+          font-size: 0.66rem;
+          letter-spacing: 0.08em;
           text-transform: uppercase;
-          color: var(--faint);
+          color: var(--mute);
         }
 
         .achievement__detail {
           margin-top: 10px;
+          margin-bottom: 28px;
           font-size: 0.84rem;
           color: var(--mute);
           line-height: 1.55;
+        }
+
+        .achievement__value {
+          margin-top: auto;
+          font-family: var(--font-display);
+          font-size: clamp(3.2rem, 6vw, 4.4rem);
+          font-weight: 800;
+          letter-spacing: -0.05em;
+          line-height: 0.9;
+        }
+
+        .achievement__suffix {
+          font-weight: 300;
+          color: var(--taupe);
+        }
+
+        @media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+          .achievement {
+            min-height: 400px;
+          }
+
+          .achievement + .achievement {
+            margin-left: -16px;
+          }
+        }
+
+        @media (max-width: 899px), (prefers-reduced-motion: reduce) {
+          /* Flat, upright cards for the swipe row; overrides Framer's inline tilt. */
+          .achievement {
+            transform: none !important;
+          }
         }
       `}</style>
     </section>

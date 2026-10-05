@@ -358,6 +358,73 @@ suites.experience = async (browser) => {
   await reduced.context().close();
 };
 
+suites.achievements = async (browser) => {
+  const pin = async (page) => {
+    const top = await page.evaluate(() => document.querySelector(".achievements__wrapper").getBoundingClientRect().top + window.scrollY);
+    await page.evaluate((y) => window.scrollTo(0, y), top + 500);
+    await page.waitForTimeout(900);
+  };
+  const trackTransform = (page) =>
+    page.evaluate(() => getComputedStyle(document.querySelector(".achievements__track")).transform);
+
+  const page = await open(browser);
+  await pin(page);
+  const a = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll(".achievement")];
+    return {
+      count: cards.length,
+      counters: cards.map((c) => c.querySelector(".achievement__count")?.textContent),
+      overlap: cards[1].offsetLeft < cards[0].offsetLeft + cards[0].offsetWidth,
+      rotated: getComputedStyle(cards[0]).transform !== "none",
+      valueLast: cards[0].lastElementChild.classList.contains("achievement__value"),
+    };
+  });
+  check("six cards", a.count === 6, a.count);
+  check("counters run 01 / 06 to 06 / 06", a.counters[0] === "01 / 06" && a.counters[5] === "06 / 06", a.counters);
+  check("cards overlap like a dealt hand", a.overlap);
+  check("cards are fanned", a.rotated);
+  check("the big number sits at the bottom of the card", a.valueLast);
+  check("track drifts while pinned", (await trackTransform(page)) !== "none", await trackTransform(page));
+
+  await page.locator(".achievement").nth(1).hover();
+  await page.waitForTimeout(500);
+  const z = await page.evaluate(() => getComputedStyle(document.querySelectorAll(".achievement")[1]).zIndex);
+  check("hovered card rises above its neighbours", z === "5", z);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(600);
+  check("resizing below 900px drops the drift", (await trackTransform(page)) === "none", await trackTransform(page));
+  await page.context().close();
+
+  const mobile = await open(browser, { width: 390, height: 844 });
+  const m = await mobile.evaluate(() => ({
+    wrapperH: document.querySelector(".achievements__wrapper").getBoundingClientRect().height,
+    overflowX: getComputedStyle(document.querySelector(".achievements__sticky")).overflowX,
+    cardTransform: getComputedStyle(document.querySelector(".achievement")).transform,
+  }));
+  check("mobile is a swipe row, not a pinned scroll", m.wrapperH < 844 && m.overflowX === "auto", m);
+  check("mobile cards are not rotated", m.cardTransform === "none", m.cardTransform);
+  await mobile.context().close();
+};
+
+suites.reduced = async (browser) => {
+  const page = await open(browser, { reducedMotion: "reduce" });
+  const r = await page.evaluate(() => ({
+    hiddenReveals: document.querySelectorAll(".rv:not(.is-in), .rv-mask:not(.is-in)").length,
+    wrapperH: document.querySelector(".achievements__wrapper").getBoundingClientRect().height,
+    cardTransform: getComputedStyle(document.querySelector(".achievement")).transform,
+    figure: getComputedStyle(document.querySelector(".hero__figure")).transform,
+  }));
+  check("every reveal is already shown", r.hiddenReveals === 0, r.hiddenReveals);
+  check("Achievements is not pinned", r.wrapperH < 900, r.wrapperH);
+  check("Achievement cards are not rotated", r.cardTransform === "none", r.cardTransform);
+  await page.mouse.wheel(0, 500);
+  await page.waitForTimeout(500);
+  const fig = await page.evaluate(() => getComputedStyle(document.querySelector(".hero__figure")).transform);
+  check("hero figure does not scale on scroll", fig === "none" || fig === "matrix(1, 0, 0, 1, 0, 0)", fig);
+  await page.context().close();
+};
+
 // --- runner ---
 const browser = await chromium.launch();
 for (const [name, run] of Object.entries(suites)) {
