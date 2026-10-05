@@ -361,51 +361,107 @@ suites.experience = async (browser) => {
 };
 
 suites.achievements = async (browser) => {
-  const pin = async (page) => {
+  // Scroll to a point measured from where the section pins. The deal takes 0.8 of a screen.
+  const pin = async (page, offset) => {
     const top = await page.evaluate(() => document.querySelector(".achievements__wrapper").getBoundingClientRect().top + window.scrollY);
-    await page.evaluate((y) => window.scrollTo(0, y), top + 500);
+    await page.evaluate((y) => window.scrollTo(0, y), top + offset);
     await page.waitForTimeout(900);
   };
-  const trackTransform = (page) =>
-    page.evaluate(() => getComputedStyle(document.querySelector(".achievements__track")).transform);
+  const trackX = (page) =>
+    page.evaluate(() => {
+      const m = getComputedStyle(document.querySelector(".achievements__track")).transform;
+      return m === "none" ? 0 : Number(m.replace("matrix(", "").split(",")[4]);
+    });
+  const slotCentres = (page) =>
+    page.evaluate(() =>
+      [...document.querySelectorAll(".achievement-slot")].map((s) => {
+        const r = s.getBoundingClientRect();
+        return Math.round(r.left + r.width / 2);
+      })
+    );
 
   const page = await open(browser);
-  await pin(page);
+  await pin(page, 2);
+  const deck = await slotCentres(page);
+  check("cards start stacked as a deck in the centre", deck.every((c) => Math.abs(c - 720) < 40), deck);
+  const early = await page.evaluate(() => document.querySelectorAll(".achievement__value span")[10].textContent);
+  check("a card's number waits until it is dealt", early === "0", early);
+
+  await pin(page, 360);
+  const mid = await slotCentres(page);
+  check("halfway through, the first card has landed and the last is still in the deck", mid[0] < 300 && Math.abs(mid[5] - 720) < 40, mid);
+
+  await pin(page, 0.8 * 900 + 4);
+  await page.waitForTimeout(1500);
   const a = await page.evaluate(() => {
+    const slots = [...document.querySelectorAll(".achievement-slot")];
     const cards = [...document.querySelectorAll(".achievement")];
     return {
       count: cards.length,
       counters: cards.map((c) => c.querySelector(".achievement__count")?.textContent),
-      overlap: cards[1].offsetLeft < cards[0].offsetLeft + cards[0].offsetWidth,
+      atRest: slots.every((s) => getComputedStyle(s).transform === "none"),
+      overlap: slots[1].offsetLeft < slots[0].offsetLeft + slots[0].offsetWidth,
       rotated: getComputedStyle(cards[0]).transform !== "none",
       valueLast: cards[0].lastElementChild.classList.contains("achievement__value"),
+      lastValue: cards[5].querySelector(".achievement__value span").textContent,
     };
   });
   check("six cards", a.count === 6, a.count);
   check("counters run 01 / 06 to 06 / 06", a.counters[0] === "01 / 06" && a.counters[5] === "06 / 06", a.counters);
+  check("after the deal every card is in its place", a.atRest);
   check("cards overlap like a dealt hand", a.overlap);
   check("cards are fanned", a.rotated);
   check("the big number sits at the bottom of the card", a.valueLast);
-  check("track drifts while pinned", (await trackTransform(page)) !== "none", await trackTransform(page));
+  check("the last card's number has counted up once dealt", a.lastValue === "40", a.lastValue);
+  check("the row does not drift until the deal is done", Math.abs(await trackX(page)) < 10, await trackX(page));
 
-  await page.locator(".achievement").nth(1).hover();
+  await pin(page, 0.8 * 900 + 200);
+  check("then the row drifts sideways", (await trackX(page)) < -50, await trackX(page));
+
+  await page.locator(".achievement-slot").nth(3).hover();
   await page.waitForTimeout(500);
-  const z = await page.evaluate(() => getComputedStyle(document.querySelectorAll(".achievement")[1]).zIndex);
+  const z = await page.evaluate(() => getComputedStyle(document.querySelectorAll(".achievement-slot")[3]).zIndex);
   check("hovered card rises above its neighbours", z === "5", z);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(600);
-  check("resizing below 900px drops the drift", (await trackTransform(page)) === "none", await trackTransform(page));
+  const small = await page.evaluate(() => ({
+    track: getComputedStyle(document.querySelector(".achievements__track")).transform,
+    slot: getComputedStyle(document.querySelector(".achievement-slot")).transform,
+    wrapper: document.querySelector(".achievements__wrapper").style.height,
+  }));
+  check("resizing below 900px drops the pinned layout", small.track === "none" && small.wrapper === "", small);
   await page.context().close();
 
+  // A screen wide enough to show the whole hand: the hold lasts only as long as the deal.
+  const wide = await open(browser, { width: 2560, height: 1300 });
+  await pin(wide, 0.8 * 1300 + 4);
+  const w = await wide.evaluate(() => {
+    const slots = [...document.querySelectorAll(".achievement-slot")].map((s) => s.getBoundingClientRect());
+    return {
+      wrapperH: document.querySelector(".achievements__wrapper").getBoundingClientRect().height,
+      left: Math.round(slots[0].left),
+      right: Math.round(window.innerWidth - slots[5].right),
+    };
+  });
+  check("wide screen: the hold ends when the deal ends", Math.abs(w.wrapperH - 1.8 * 1300) < 4, w.wrapperH);
+  check("wide screen: the hand is centred", Math.abs(w.left - w.right) < 60 && w.left > 0, w);
+  await wide.context().close();
+
   const mobile = await open(browser, { width: 390, height: 844 });
+  const before = await mobile.evaluate(() => getComputedStyle(document.querySelector(".achievement-slot")).opacity);
+  check("mobile: cards wait off-stage until the row is in view", before === "0", before);
+  await scrollToId(mobile, "achievements");
+  await mobile.waitForTimeout(1600);
   const m = await mobile.evaluate(() => ({
     wrapperH: document.querySelector(".achievements__wrapper").getBoundingClientRect().height,
     overflowX: getComputedStyle(document.querySelector(".achievements__sticky")).overflowX,
     cardTransform: getComputedStyle(document.querySelector(".achievement")).transform,
+    opacities: [...document.querySelectorAll(".achievement-slot")].map((s) => getComputedStyle(s).opacity),
   }));
   check("mobile is a swipe row, not a pinned scroll", m.wrapperH < 844 && m.overflowX === "auto", m);
   check("mobile cards are not rotated", m.cardTransform === "none", m.cardTransform);
+  check("mobile: every card has dealt in", m.opacities.every((o) => o === "1"), m.opacities);
   await mobile.context().close();
 };
 
@@ -420,6 +476,10 @@ suites.reduced = async (browser) => {
   check("every reveal is already shown", r.hiddenReveals === 0, r.hiddenReveals);
   check("Achievements is not pinned", r.wrapperH < 900, r.wrapperH);
   check("Achievement cards are not rotated", r.cardTransform === "none", r.cardTransform);
+  const slots = await page.evaluate(() =>
+    [...document.querySelectorAll(".achievement-slot")].map((s) => getComputedStyle(s).opacity + getComputedStyle(s).transform)
+  );
+  check("Achievement cards are shown in place with no deal animation", slots.length === 6 && slots.every((v) => v === "1none"), slots);
   await page.mouse.wheel(0, 500);
   await page.waitForTimeout(500);
   const fig = await page.evaluate(() => getComputedStyle(document.querySelector(".hero__figure")).transform);

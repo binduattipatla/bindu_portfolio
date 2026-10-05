@@ -72,13 +72,17 @@ export function useScrollProgress<T extends HTMLElement>() {
   return { ref, progress };
 }
 
-/** Counts up from 0 to `target` once the element is in view. easeOutQuart over `duration` ms. */
-export function useCountUp(target: number, duration = 1400) {
+/**
+ * Counts up from 0 to `target`, easeOutQuart over `duration` ms. It starts once
+ * the element is in view, or, when `start` is given, once `start` turns true.
+ */
+export function useCountUp(target: number, duration = 1400, start?: boolean) {
   const { ref, inView } = useInView<HTMLSpanElement>({ threshold: 0.4 });
+  const active = start ?? inView;
   const [value, setValue] = useState(0);
 
   useEffect(() => {
-    if (!inView) return;
+    if (!active) return;
     if (prefersReducedMotion()) {
       setValue(target);
       return;
@@ -94,7 +98,7 @@ export function useCountUp(target: number, duration = 1400) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [inView, target, duration]);
+  }, [active, target, duration]);
 
   return { ref, value };
 }
