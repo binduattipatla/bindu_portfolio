@@ -1,18 +1,23 @@
 @import "tailwindcss";
 
 :root {
-  --paper: #f4f2ee;
-  --card: #ffffff;
-  --ink: #0d0d0d;
-  --ink-2: #3a3a3a;
-  --mute: #6c6a64;
-  --faint: #706e68;
-  --line: rgba(13, 13, 13, 0.1);
-  --soft: #e9e6e0;
+  --paper: #f5f1e3;
+  --paper-glow: #fcfaf1;
+  --card: #fbf8ef;
+  --navy: #1e2235;
+  --ink: #111318;
+  --ink-2: #3a3a48;
+  --mute: #6f645e;
+  --faint: #6f645e;
+  --accent: #8c7f78;
+  --taupe: #8c7f78;
+  --sand: #cfc6bc;
+  --soft: #e8e2d6;
+  --line: rgba(30, 34, 53, 0.1);
+  --shadow-float: 0 40px 80px -40px rgba(30, 34, 53, 0.25);
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --gutter: clamp(18px, 4vw, 64px);
   --section-pad: clamp(96px, 14vh, 160px);
-  --scroll-progress: 0;
 
   --font-display: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
   --font-serif-accent: var(--font-instrument-serif), Georgia, serif;
@@ -22,6 +27,7 @@
 @theme inline {
   --color-paper: var(--paper);
   --color-card: var(--card);
+  --color-navy: var(--navy);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-mute: var(--mute);
@@ -46,11 +52,21 @@
 
   body {
     max-width: 100vw;
-    background: var(--paper);
+    background: transparent;
     color: var(--ink);
     font-family: var(--font-display);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+  }
+
+  /* Paper under a lamp: one soft, fixed highlight behind everything. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(90% 70% at 50% 12%, var(--paper-glow) 0%, transparent 70%);
   }
 
   a {
@@ -74,12 +90,12 @@
   }
 
   ::selection {
-    background: var(--ink);
+    background: var(--navy);
     color: var(--paper);
   }
 
   :focus-visible {
-    outline: 2px solid var(--ink);
+    outline: 2px solid var(--navy);
     outline-offset: 3px;
     border-radius: 2px;
   }
@@ -122,12 +138,18 @@
   .section-tag {
     display: inline-flex;
     align-items: center;
-    gap: 0.6em;
+    gap: 0.9em;
     font-family: var(--font-mono);
-    font-size: 0.78rem;
-    letter-spacing: 0.08em;
+    font-size: 0.74rem;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
     color: var(--mute);
+  }
+
+  .section-tag__rule {
+    width: 40px;
+    height: 1px;
+    background: var(--sand);
   }
 
   .accent {
@@ -135,7 +157,7 @@
     font-style: italic;
     font-weight: 400;
     letter-spacing: -0.01em;
-    color: var(--mute);
+    color: var(--accent);
   }
 
   .btn {
@@ -158,34 +180,34 @@
   }
 
   .btn-primary {
-    background: var(--ink);
+    background: var(--navy);
     color: var(--paper);
   }
 
   .btn-primary:hover {
-    box-shadow: 0 14px 30px -10px rgba(13, 13, 13, 0.45);
+    box-shadow: 0 14px 30px -10px rgba(30, 34, 53, 0.5);
   }
 
   .btn-secondary {
     background: transparent;
     color: var(--ink);
-    border: 1px solid var(--line);
+    border: 1px solid var(--sand);
   }
 
   .btn-secondary:hover {
-    background: var(--ink);
+    background: var(--navy);
     color: var(--paper);
-    border-color: var(--ink);
+    border-color: var(--navy);
   }
 
   .card {
     background: var(--card);
-    border-radius: 26px;
+    border-radius: 24px;
     box-shadow: inset 0 0 0 1px var(--line);
   }
 
   .card--active {
-    box-shadow: inset 0 0 0 1px var(--line), 0 30px 60px -24px rgba(13, 13, 13, 0.22);
+    box-shadow: inset 0 0 0 1px var(--line), var(--shadow-float);
   }
 
   .tech-logo {

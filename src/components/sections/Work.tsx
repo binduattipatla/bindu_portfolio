@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { PROJECTS } from "@/lib/data";
 import { TechLogo } from "@/components/ui/TechLogo";
+import { SectionTag } from "@/components/ui/SectionTag";
 
 /** Work — expanding accordion gallery over the two real shipped/independent projects. */
 export function Work() {
@@ -11,9 +12,7 @@ export function Work() {
   return (
     <section id="work" className="section work">
       <div className="shell">
-        <p className="section-tag rv" style={{ ["--i" as string]: 0 }}>
-          03 — Work
-        </p>
+        <SectionTag index="03" label="Work" />
         <h2 className="work__heading rv" style={{ ["--i" as string]: 1 }}>
           Projects worth a <span className="accent">closer</span> look.
         </h2>

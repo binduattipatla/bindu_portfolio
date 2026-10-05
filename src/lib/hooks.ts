@@ -98,3 +98,18 @@ export function useCountUp(target: number, duration = 1400) {
 
   return { ref, value };
 }
+
+/** Live result of a CSS media query. False on the server and on the first client render. */
+export function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const onChange = () => setMatches(mq.matches);
+    onChange();
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, [query]);
+
+  return matches;
+}

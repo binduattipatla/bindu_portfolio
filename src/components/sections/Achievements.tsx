@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { ACHIEVEMENTS, type Achievement } from "@/lib/data";
 import { TechLogo } from "@/components/ui/TechLogo";
 import { prefersReducedMotion, useCountUp } from "@/lib/hooks";
+import { SectionTag } from "@/components/ui/SectionTag";
 
 function AchievementCard({ item }: { item: Achievement }) {
   const { ref, value } = useCountUp(item.value, 1200);
@@ -72,9 +73,7 @@ export function Achievements() {
   return (
     <section id="achievements" className="achievements">
       <div className="shell achievements__head">
-        <p className="section-tag rv" style={{ ["--i" as string]: 0 }}>
-          06 — Achievements
-        </p>
+        <SectionTag index="06" label="Achievements" />
         <h2 className="achievements__heading rv" style={{ ["--i" as string]: 1 }}>
           Numbers from the <span className="accent">field</span>.
         </h2>

@@ -2,6 +2,7 @@
 
 import { NAV, PROFILE } from "@/lib/data";
 import { useScrollTo } from "@/lib/scroll";
+import { SectionTag } from "@/components/ui/SectionTag";
 
 /** Contact + footer — the closing CTA and site colophon. */
 export function Contact() {
@@ -12,9 +13,7 @@ export function Contact() {
     <>
       <section id="contact" className="section contact">
         <div className="shell contact__inner">
-          <p className="section-tag rv" style={{ ["--i" as string]: 0 }}>
-            07 — Contact
-          </p>
+          <SectionTag index="07" label="Contact" />
           <h2 className="contact__heading rv" style={{ ["--i" as string]: 1 }}>
             Let&rsquo;s build something <span className="accent">worth shipping</span>.
           </h2>

@@ -1,6 +1,7 @@
 "use client";
 
 import { PROFILE } from "@/lib/data";
+import { SectionTag } from "@/components/ui/SectionTag";
 
 /**
  * About — presented as a hanging ID badge: lanyard strap + clip, portrait,
@@ -13,9 +14,7 @@ export function About() {
     <section id="about" className="section about">
       <div className="shell about__grid">
         <div className="about__copy">
-          <p className="section-tag rv" style={{ ["--i" as string]: 0 }}>
-            01 — About
-          </p>
+          <SectionTag index="01" label="About" />
           <h2 className="about__heading rv" style={{ ["--i" as string]: 1 }}>
             Full-stack by trade, <span className="accent">curious</span> by default.
           </h2>

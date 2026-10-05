@@ -1,6 +1,7 @@
 "use client";
 
 import Lenis from "lenis";
+import { MotionConfig } from "framer-motion";
 import { createContext, useContext, useEffect, useRef } from "react";
 import { prefersReducedMotion } from "./hooks";
 
@@ -20,7 +21,7 @@ export function useScrollTo() {
 
 /**
  * Mounts Lenis smooth scrolling (skipped entirely under prefers-reduced-motion),
- * drives the top scroll-progress bar via a CSS variable, and runs the global
+ * tells Framer Motion to honour the OS reduced-motion setting, and runs the global
  * reveal-on-scroll observer that adds `.is-in` to any `.rv` / `.rv-mask` node
  * once it enters the viewport. Animates each element once only.
  */
@@ -51,30 +52,6 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
         lenisRef.current = null;
       };
     }
-  }, []);
-
-  // Top scroll-progress bar.
-  useEffect(() => {
-    let raf = 0;
-    const el = document.documentElement;
-    const update = () => {
-      raf = 0;
-      const h = el.scrollHeight - el.clientHeight;
-      const p = h > 0 ? window.scrollY / h : 0;
-      el.style.setProperty("--scroll-progress", String(Math.min(1, Math.max(0, p))));
-    };
-    const onScroll = () => {
-      if (raf) return;
-      raf = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      if (raf) cancelAnimationFrame(raf);
-    };
   }, []);
 
   // Global reveal observer. Every section is mounted up front (no lazy
@@ -113,5 +90,9 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  return <LenisContext.Provider value={{ scrollToTarget }}>{children}</LenisContext.Provider>;
+  return (
+    <MotionConfig reducedMotion="user">
+      <LenisContext.Provider value={{ scrollToTarget }}>{children}</LenisContext.Provider>
+    </MotionConfig>
+  );
 }

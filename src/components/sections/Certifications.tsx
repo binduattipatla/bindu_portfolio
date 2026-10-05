@@ -2,6 +2,7 @@
 
 import { CERTIFICATIONS } from "@/lib/data";
 import { TechLogo } from "@/components/ui/TechLogo";
+import { SectionTag } from "@/components/ui/SectionTag";
 
 /**
  * Certifications — an "ink-flood" index. Each row floods black from the left
@@ -12,9 +13,7 @@ export function Certifications() {
   return (
     <section id="certifications" className="section certs">
       <div className="shell">
-        <p className="section-tag rv" style={{ ["--i" as string]: 0 }}>
-          04 — Certifications
-        </p>
+        <SectionTag index="04" label="Certifications" />
         <h2 className="certs__heading rv" style={{ ["--i" as string]: 1 }}>
           Credentials, <span className="accent">verified</span>.
         </h2>

@@ -27,6 +27,29 @@ const scrollToId = async (page, id) => {
 
 const suites = {};
 
+suites.tokens = async (browser) => {
+  const page = await open(browser);
+  const t = await page.evaluate(() => {
+    const cs = getComputedStyle(document.documentElement);
+    const btn = document.querySelector(".btn-primary");
+    return {
+      paper: cs.getPropertyValue("--paper").trim().toLowerCase(),
+      navy: cs.getPropertyValue("--navy").trim().toLowerCase(),
+      btnBg: btn ? getComputedStyle(btn).backgroundColor : null,
+      rules: document.querySelectorAll(".section-tag__rule").length,
+      theme: document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
+      progressVar: document.documentElement.style.getPropertyValue("--scroll-progress"),
+    };
+  });
+  check("--paper is #f5f1e3", t.paper === "#f5f1e3", t.paper);
+  check("--navy is #1e2235", t.navy === "#1e2235", t.navy);
+  check("primary button is navy", t.btnBg === NAVY, t.btnBg);
+  check("seven section eyebrows have a rule", t.rules === 7, t.rules);
+  check("theme-color matches paper", t.theme === "#f5f1e3", t.theme);
+  check("scroll-progress updater is gone", t.progressVar === "", t.progressVar);
+  await page.context().close();
+};
+
 // --- runner ---
 const browser = await chromium.launch();
 for (const [name, run] of Object.entries(suites)) {

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { PROJECTS, SKILL_GROUPS, type Skill } from "@/lib/data";
 import { TechLogo } from "@/components/ui/TechLogo";
+import { SectionTag } from "@/components/ui/SectionTag";
 
 /**
  * Skills — "periodic table of the stack". Each family is a row of element
@@ -18,9 +19,7 @@ export function Skills() {
   return (
     <section id="skills" className="section skills">
       <div className="shell">
-        <p className="section-tag rv" style={{ ["--i" as string]: 0 }}>
-          02 — Skills
-        </p>
+        <SectionTag index="02" label="Skills" />
         <h2 className="skills__heading rv" style={{ ["--i" as string]: 1 }}>
           A periodic table of the <span className="accent">stack</span>.
         </h2>

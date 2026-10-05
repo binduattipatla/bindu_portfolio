@@ -2,6 +2,7 @@
 
 import { EXPERIENCE } from "@/lib/data";
 import { useScrollProgress } from "@/lib/hooks";
+import { SectionTag } from "@/components/ui/SectionTag";
 
 /** Experience — work + education merged chronologically, with a scroll-filled timeline rail. */
 export function Experience() {
@@ -10,9 +11,7 @@ export function Experience() {
   return (
     <section id="experience" className="section experience">
       <div className="shell">
-        <p className="section-tag rv" style={{ ["--i" as string]: 0 }}>
-          05 — Experience
-        </p>
+        <SectionTag index="05" label="Experience" />
         <h2 className="experience__heading rv" style={{ ["--i" as string]: 1 }}>
           Five years, <span className="accent">four</span> chapters.
         </h2>
