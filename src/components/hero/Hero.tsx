@@ -94,10 +94,12 @@ export function Hero() {
               <span key={line} className="rv-mask" style={{ ["--i" as string]: i + 1 }}>
                 <span>
                   {line}
-                  {i === ROLE_LINES.length - 1 && (
+                  {i === ROLE_LINES.length - 1 ? (
                     <span className="accent" aria-hidden="true">
                       .
                     </span>
+                  ) : (
+                    " "
                   )}
                 </span>
               </span>

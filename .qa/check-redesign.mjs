@@ -447,6 +447,36 @@ suites.contact = async (browser) => {
   await page.context().close();
 };
 
+// Regressions found in the whole-branch review.
+suites.review = async (browser) => {
+  const tall = await open(browser, { width: 1024, height: 1366 });
+  await tall.waitForTimeout(1500);
+  const hero = await tall.evaluate(() => ({
+    hidden: document.querySelectorAll("#hero .rv:not(.is-in), #hero .rv-mask:not(.is-in)").length,
+    h1: document.querySelector("#hero h1").textContent,
+  }));
+  check("tall viewport: every hero reveal shows without scrolling", hero.hidden === 0, hero.hidden);
+  check("h1 reads with a space between its two lines", hero.h1.includes("Software & Applied"), hero.h1);
+  await tall.context().close();
+
+  const mobile = await open(browser, { width: 390, height: 844 });
+  await scrollToId(mobile, "achievements");
+  const left = await mobile.evaluate(() => document.querySelector(".achievement").getBoundingClientRect().left);
+  check("swipe row keeps the first card off the screen edge", left >= 16, left);
+  await mobile.context().close();
+
+  const page = await open(browser);
+  await page.setViewportSize({ width: 880, height: 900 });
+  await page.waitForTimeout(400);
+  await page.evaluate(() => (document.querySelector(".achievements__sticky").scrollLeft = 400));
+  await page.waitForTimeout(400);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForTimeout(600);
+  const sl = await page.evaluate(() => document.querySelector(".achievements__sticky").scrollLeft);
+  check("widening past 900px after a swipe resets the row", sl === 0, sl);
+  await page.context().close();
+};
+
 // --- runner ---
 const browser = await chromium.launch();
 for (const [name, run] of Object.entries(suites)) {

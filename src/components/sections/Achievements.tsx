@@ -76,6 +76,8 @@ export function Achievements() {
         track.style.transform = "";
         return;
       }
+      // A swipe made while this was a native scroller must not carry into the pinned layout.
+      if (track.parentElement) track.parentElement.scrollLeft = 0;
       const rect = wrapper.getBoundingClientRect();
       const vh = window.innerHeight;
       const scrollable = rect.height - vh;
@@ -134,6 +136,7 @@ export function Achievements() {
         .achievements__sticky {
           overflow-x: auto;
           scroll-snap-type: x mandatory;
+          scroll-padding-inline: var(--gutter);
           padding-block: 16px 48px;
         }
 

@@ -74,9 +74,25 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
       { threshold: 0.15, rootMargin: "0px 0px -8% 0px" }
     );
 
-    document.querySelectorAll(".rv:not(.is-in), .rv-mask:not(.is-in)").forEach((n) => observer.observe(n));
+    // The hero's copy is anchored to the bottom edge of the first screen, inside
+    // the margin the main observer ignores, so it gets an observer without one.
+    const heroObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-in");
+          heroObserver.unobserve(entry.target);
+        }
+      }
+    });
 
-    return () => observer.disconnect();
+    document.querySelectorAll(".rv:not(.is-in), .rv-mask:not(.is-in)").forEach((n) => {
+      (n.closest("#hero") ? heroObserver : observer).observe(n);
+    });
+
+    return () => {
+      observer.disconnect();
+      heroObserver.disconnect();
+    };
   }, []);
 
   const scrollToTarget = (id: string) => {
