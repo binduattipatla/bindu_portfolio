@@ -84,7 +84,10 @@ export function Achievements() {
   // Phones: one staggered deal-in (CSS) the first time the row is on screen.
   useEffect(() => {
     const track = trackRef.current;
-    if (!track) return;
+    const viewport = track?.parentElement;
+    if (!track || !viewport) return;
+    // Watch the screen-wide scroller, not the track: the track is several
+    // screens wide, so only a sliver of it is ever visible on a phone.
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -92,9 +95,9 @@ export function Achievements() {
           observer.disconnect();
         }
       },
-      { threshold: 0.2 }
+      { threshold: 0.15 }
     );
-    observer.observe(track);
+    observer.observe(viewport);
     return () => observer.disconnect();
   }, []);
 

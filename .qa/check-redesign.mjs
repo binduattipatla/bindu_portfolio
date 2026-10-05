@@ -463,6 +463,18 @@ suites.achievements = async (browser) => {
   check("mobile cards are not rotated", m.cardTransform === "none", m.cardTransform);
   check("mobile: every card has dealt in", m.opacities.every((o) => o === "1"), m.opacities);
   await mobile.context().close();
+
+  // Narrow phones: the row is several screens wide, so the reveal must not depend on how much of it is visible.
+  for (const [width, height] of [[320, 568], [375, 667], [430, 932]]) {
+    const phone = await open(browser, { width, height });
+    await scrollToId(phone, "achievements");
+    await phone.waitForTimeout(1600);
+    const shown = await phone.evaluate(() =>
+      [...document.querySelectorAll(".achievement-slot")].map((s) => getComputedStyle(s).opacity)
+    );
+    check(`${width}px phone: every card has dealt in`, shown.every((o) => o === "1"), shown);
+    await phone.context().close();
+  }
 };
 
 suites.reduced = async (browser) => {
