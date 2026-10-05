@@ -425,6 +425,28 @@ suites.reduced = async (browser) => {
   await page.context().close();
 };
 
+suites.contact = async (browser) => {
+  const page = await open(browser);
+  await scrollToId(page, "contact");
+  const c = await page.evaluate(() => {
+    const pills = [...document.querySelectorAll(".contact__pill")];
+    return {
+      pills: pills.map((p) => p.textContent.trim()),
+      radius: pills[0] ? parseFloat(getComputedStyle(pills[0]).borderTopLeftRadius) : 0,
+      border: pills[0] ? getComputedStyle(pills[0]).borderTopWidth : null,
+      email: document.querySelector(".contact__email")?.getAttribute("href"),
+      meta: document.querySelector(".footer__meta")?.textContent ?? "",
+      resumeBg: getComputedStyle(document.querySelector(".contact__resume")).backgroundColor,
+    };
+  });
+  check("phone, LinkedIn and portfolio are pills", c.pills.join("|") === "(732) 306-1014|linkedin.com/in/bindu-a-a26811204|bindua-portfolio.vercel.app", c.pills);
+  check("pills are outlined and fully rounded", c.radius >= 100 && c.border === "1px", { radius: c.radius, border: c.border });
+  check("email is still the mailto link", c.email === "mailto:binduattipatla@gmail.com", c.email);
+  check("footer line is unchanged", c.meta.includes("Built with Next.js, Tailwind CSS & Lenis."), c.meta);
+  check("Download Résumé is navy", c.resumeBg === NAVY, c.resumeBg);
+  await page.context().close();
+};
+
 // --- runner ---
 const browser = await chromium.launch();
 for (const [name, run] of Object.entries(suites)) {

@@ -27,13 +27,13 @@ export function Contact() {
           </a>
 
           <div className="contact__row rv" style={{ ["--i" as string]: 4 }}>
-            <a href={PROFILE.phoneHref} className="contact__link">
+            <a href={PROFILE.phoneHref} className="btn btn-secondary contact__pill">
               {PROFILE.phone}
             </a>
-            <a href={PROFILE.linkedin} target="_blank" rel="noreferrer" className="contact__link">
+            <a href={PROFILE.linkedin} target="_blank" rel="noreferrer" className="btn btn-secondary contact__pill">
               {PROFILE.linkedinLabel}
             </a>
-            <a href={PROFILE.portfolio} target="_blank" rel="noreferrer" className="contact__link">
+            <a href={PROFILE.portfolio} target="_blank" rel="noreferrer" className="btn btn-secondary contact__pill">
               {PROFILE.portfolioLabel}
             </a>
           </div>
@@ -94,7 +94,7 @@ export function Contact() {
           font-size: clamp(1.4rem, 4vw, 2rem);
           font-weight: 700;
           letter-spacing: -0.02em;
-          border-bottom: 2px solid var(--ink);
+          border-bottom: 2px solid var(--navy);
           padding-bottom: 0.1em;
           transition: color 0.3s var(--ease), border-color 0.3s var(--ease), gap 0.3s var(--ease);
         }
@@ -108,18 +108,14 @@ export function Contact() {
         .contact__row {
           display: flex;
           flex-wrap: wrap;
-          gap: 10px 24px;
+          gap: 10px;
           margin-top: 2em;
         }
 
-        .contact__link {
-          font-size: 0.92rem;
-          color: var(--ink-2);
-        }
-
-        .contact__link:hover {
-          text-decoration: underline;
-          text-underline-offset: 3px;
+        .contact__pill {
+          padding: 0.65em 1.2em;
+          font-size: 0.86rem;
+          font-weight: 500;
         }
 
         .contact__resume {
@@ -142,7 +138,7 @@ export function Contact() {
           font-family: var(--font-mono);
           font-weight: 700;
           font-size: 0.85rem;
-          border: 1px solid var(--line);
+          border: 1px solid var(--sand);
           border-radius: 50%;
           width: 34px;
           height: 34px;
@@ -154,7 +150,7 @@ export function Contact() {
         }
 
         .footer__brand:hover {
-          background: var(--ink);
+          background: var(--navy);
           color: var(--paper);
         }
 
@@ -176,7 +172,7 @@ export function Contact() {
 
         .footer__meta {
           font-size: 0.76rem;
-          color: var(--faint);
+          color: var(--mute);
         }
 
         @media (max-width: 640px) {
