@@ -11,13 +11,13 @@ which is itself transcribed verbatim from the résumé. Nothing is invented.
 - **Tailwind CSS 4** for layout utilities; bespoke visual treatment per
   section lives in component-scoped `<style jsx>` blocks, driven by the CSS
   custom properties in [`src/app/globals.css`](src/app/globals.css) (`--paper`,
-  `--ink`, `--mute`, etc.).
-- **Lenis** is the only animation dependency — it drives smooth scrolling and
-  nothing else. Every other motion (reveal-on-scroll, count-up numbers, the
-  periodic-table readout, the ink-flood hover, the pinned achievements
-  gallery) is plain CSS transitions/keyframes plus `IntersectionObserver` and
-  small `requestAnimationFrame` loops. No GSAP, no three.js, no WebGL, no
-  cursor-tracking 3D.
+  `--navy`, `--ink`, `--mute`, and the taupe ramp `--taupe`, `--sand`, `--soft`).
+- **Lenis** drives smooth scrolling. **Framer Motion** drives the springy
+  parts: the hero figure's scroll-linked scale, the ID card tilt and flip, the
+  Work panel widths, the Experience slide-ins and the Achievements hover lift.
+  Reveal-on-scroll, count-up numbers, the navy flood on certifications and
+  the pinned achievements track are plain CSS plus `IntersectionObserver` and
+  small `requestAnimationFrame` loops. No GSAP, no three.js, no WebGL.
 - **Fonts are self-hosted**: Inter Tight (variable), Instrument Serif
   (regular + italic), and JetBrains Mono (variable) ship as local `.woff2`
   files under [`src/fonts`](src/fonts) and are loaded with `next/font/local`.
@@ -27,7 +27,7 @@ which is itself transcribed verbatim from the résumé. Nothing is invented.
   [simple-icons](https://simpleicons.org/) (CC0) projects — see the
   `LICENSE-*.txt` files in that folder. `TechLogo` renders these with their
   official colors and an optional soft tint glow; everything else in the UI
-  is white/black/gray.
+  is cream, navy and taupe.
 
 ## Getting started
 
@@ -54,10 +54,10 @@ src/
     hero/Hero.tsx
     sections/     # About, Skills, Work, Certifications, Experience,
                    # Achievements, Contact (+ footer)
-    ui/TechLogo.tsx
+    ui/TechLogo.tsx, SectionTag.tsx
   lib/
     data.ts       # single source of truth for all résumé content
-    hooks.ts      # prefersReducedMotion, useInView, useScrollProgress, useCountUp
+    hooks.ts      # prefersReducedMotion, useInView, useScrollProgress, useCountUp, useMediaQuery
     scroll.tsx    # Lenis provider + global reveal-on-scroll observer
   fonts/          # self-hosted woff2 files + OFL licenses
 scripts/
@@ -71,26 +71,28 @@ public/
 
 ## Sections (in order)
 
-1. **Hero** — looping self-intro video (muted autoplay per browser policy,
-   with an explicit sound toggle since the clip has real audio), name, role,
-   CTAs, and contact line.
-2. **About** — presented as a hanging ID badge (lanyard + clip + portrait)
-   next to the résumé summary and quick facts.
-3. **Skills** — a "periodic table" of 82 tiles across 7 families. Tapping or
-   focusing a tile pins it in a readout panel with its note and which real
-   project used it.
-4. **Work** — an accordion gallery over the two résumé projects, each
-   expanding to show description, features, and tech chips.
-5. **Certifications** — an "ink-flood" index: each row floods black from the
-   left on hover/focus, pure CSS, no cursor tracking.
-6. **Experience** — work + education merged into one chronological timeline
-   with a rail that fills as you scroll (`useScrollProgress`).
-7. **Achievements** — a "pinned" horizontal gallery: the section holds
-   scroll for a stretch of vertical distance while a sticky track translates
-   horizontally via a small rAF loop; falls back to a plain swipeable row
-   under `prefers-reduced-motion`.
-8. **Contact + footer** — direct contact CTA, résumé download, and the site
-   colophon.
+1. **Hero** — the first name as a giant watermark, the looping self-intro
+   video in front of it with feathered edges, the role, CTAs, and a sound
+   toggle (the clip has real audio; autoplay is muted per browser policy).
+2. **About** — summary and links, a hanging ID badge that tilts toward the
+   cursor and flips to show contact details, and the contact facts as a
+   ruled list.
+3. **Skills** — a "periodic table" of 82 tiles coloured by family. Hovering
+   or focusing a tile shows it in the preview panel; a family chip dims the
+   other six families.
+4. **Work** — a horizontal expanding gallery over the two résumé projects.
+   The open panel shows description, features, tech chips and a schematic
+   drawn from that project's tech list. Stacked cards on mobile.
+5. **Certifications** — sticky heading, numbered list; each row floods navy
+   from the left on hover/focus, pure CSS.
+6. **Experience** — work + education on one centre-line timeline with
+   alternating cards, large start years, and a line that draws as you
+   scroll (`useScrollProgress`).
+7. **Achievements** — fanned, overlapping cards. On desktop the section
+   holds scroll while a sticky track drifts sideways via a small rAF loop;
+   on mobile and under `prefers-reduced-motion` it is a swipeable row.
+8. **Contact + footer** — direct contact CTA, pill links, résumé download,
+   and the site colophon.
 
 ## Rebuilding the hero assets
 
@@ -126,3 +128,4 @@ Requires `ffmpeg`/`ffprobe` on `PATH` and `numpy` + `pillow`
 - Brand logos: devicon (MIT) and simple-icons (CC0) — see
   `public/logos/LICENSE-*.txt`.
 - Smooth scroll: [Lenis](https://github.com/darkroomengineering/lenis) (MIT).
+- Motion: [Framer Motion](https://github.com/motiondivision/motion) (MIT).
