@@ -130,6 +130,47 @@ suites.hero = async (browser) => {
   await page.context().close();
 };
 
+suites.about = async (browser) => {
+  const page = await open(browser);
+  await scrollToId(page, "about");
+  const a = await page.evaluate(() => {
+    const strip = (s) => s.replace(/\s+/g, "");
+    const paras = [...document.querySelectorAll(".about__text")].map((p) => p.textContent);
+    return {
+      paras: paras.length,
+      joined: strip(paras.join(" ")),
+      facts: [...document.querySelectorAll(".about__fact dt")].map((n) => n.textContent),
+      buttons: [...document.querySelectorAll(".about__actions a")].map((n) => n.textContent.trim()),
+      pressed: document.querySelector(".badge__flip")?.getAttribute("aria-pressed"),
+      back: document.querySelector(".badge__face--back")?.textContent ?? "",
+      headBg: getComputedStyle(document.querySelector(".badge__head")).backgroundColor,
+    };
+  });
+  check("summary is split into two paragraphs", a.paras === 2, a.paras);
+  check("the two paragraphs are the unchanged summary", a.joined.startsWith("FullStackSoftwareEngineerwith5+years") && a.joined.endsWith("feedbackcapture."), a.joined.slice(0, 40));
+  check("facts are Role, Email, Phone, LinkedIn", a.facts.join("|") === "Role|Email|Phone|LinkedIn", a.facts);
+  check("buttons are Résumé and LinkedIn only", a.buttons.join("|") === "Résumé ↓|LinkedIn ↗", a.buttons);
+  check("card starts on its front", a.pressed === "false", a.pressed);
+  check("card back carries the contact details", a.back.includes("binduattipatla@gmail.com") && a.back.includes("(732) 306-1014"));
+  check("card header strip is navy", a.headBg === NAVY, a.headBg);
+  check("three columns at 1440", (await cols(page, ".about__grid")) === 3);
+
+  await page.locator(".badge__flip").click({ force: true }); // the badge sways forever, so it is never "stable"
+  check("click flips the card", (await page.locator(".badge__flip").getAttribute("aria-pressed")) === "true");
+  await page.locator(".badge__flip").focus();
+  await page.keyboard.press("Enter");
+  check("Enter flips it back", (await page.locator(".badge__flip").getAttribute("aria-pressed")) === "false");
+  await page.context().close();
+
+  const tablet = await open(browser, { width: 820, height: 1180 });
+  check("two columns at 820", (await cols(tablet, ".about__grid")) === 2);
+  await tablet.context().close();
+
+  const mobile = await open(browser, { width: 390, height: 844 });
+  check("one column at 390", (await cols(mobile, ".about__grid")) === 1);
+  await mobile.context().close();
+};
+
 // --- runner ---
 const browser = await chromium.launch();
 for (const [name, run] of Object.entries(suites)) {
