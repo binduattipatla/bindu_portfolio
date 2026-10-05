@@ -10,6 +10,7 @@ const outPath = (name) => path.join(OUT, name);
 
 const viewports = [
   { name: "desktop", width: 1440, height: 900 },
+  { name: "tablet", width: 820, height: 1180 },
   { name: "mobile", width: 390, height: 844 },
 ];
 
