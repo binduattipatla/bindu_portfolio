@@ -171,6 +171,49 @@ suites.about = async (browser) => {
   await mobile.context().close();
 };
 
+suites.skills = async (browser) => {
+  const page = await open(browser);
+  await scrollToId(page, "skills");
+  check("82 tiles", (await page.locator(".skills__tile").count()) === 82);
+  check("seven family chips", (await page.locator(".skills__chip").count()) === 7);
+  check("ten columns at 1440", (await cols(page, ".skills__grid")) === 10);
+  const side = await page.evaluate(() => {
+    const g = document.querySelector(".skills__scroller").getBoundingClientRect();
+    const p = document.querySelector(".skills__preview").getBoundingClientRect();
+    return p.left >= g.right;
+  });
+  check("preview panel sits to the right of the grid", side);
+
+  const chip = page.locator(".skills__chip").first();
+  await chip.click();
+  await page.waitForTimeout(500);
+  const dim = await page.evaluate(() => {
+    const d = [...document.querySelectorAll(".skills__tile.is-dim")];
+    return { count: d.length, opacity: d[0] ? getComputedStyle(d[0]).opacity : null };
+  });
+  check("chip reports pressed", (await chip.getAttribute("aria-pressed")) === "true");
+  check("choosing Languages dims the other 73 tiles to 15%", dim.count === 73 && dim.opacity === "0.15", dim);
+  await chip.click();
+  check("clicking the chip again clears the filter", (await page.locator(".skills__tile.is-dim").count()) === 0);
+
+  await page.locator(".skills__tile").nth(11).hover();
+  const hovered = await page.locator(".skills__preview").textContent();
+  check("hovering FastAPI fills the preview", hovered.includes("FastAPI") && hovered.includes("Backend & APIs") && hovered.includes("Used in"), hovered);
+
+  await page.locator(".skills__tile").nth(56).focus();
+  const focused = await page.locator(".skills__preview").textContent();
+  check("focusing Azure from the keyboard fills the preview", focused.includes("Azure") && focused.includes("App Services"), focused);
+  await page.context().close();
+
+  const mobile = await open(browser, { width: 390, height: 844 });
+  const scroll = await mobile.evaluate(() => {
+    const s = document.querySelector(".skills__scroller");
+    return { inner: s.scrollWidth, outer: s.clientWidth, doc: document.documentElement.scrollWidth, win: window.innerWidth };
+  });
+  check("grid scrolls sideways inside its own box on mobile", scroll.inner > scroll.outer && scroll.doc <= scroll.win, scroll);
+  await mobile.context().close();
+};
+
 // --- runner ---
 const browser = await chromium.launch();
 for (const [name, run] of Object.entries(suites)) {
