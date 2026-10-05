@@ -214,6 +214,65 @@ suites.skills = async (browser) => {
   await mobile.context().close();
 };
 
+suites.work = async (browser) => {
+  const page = await open(browser);
+  await scrollToId(page, "work");
+  const widths = () =>
+    page.evaluate(() => [...document.querySelectorAll(".work__panel")].map((p) => Math.round(p.getBoundingClientRect().width)));
+  const expanded = () =>
+    page.evaluate(() => [...document.querySelectorAll(".work__strip")].map((b) => b.getAttribute("aria-expanded")));
+
+  const w0 = await widths();
+  check("two panels, the first open and wide", w0.length === 2 && w0[0] > w0[1] * 3, w0);
+  check("first reports expanded, second collapsed", (await expanded()).join() === "true,false", await expanded());
+  const rowH = await page.evaluate(() => document.querySelector(".work__row").getBoundingClientRect().height);
+  check("row is a tall gallery", rowH >= 560, rowH);
+
+  const m = await page.evaluate(() => ({
+    label: document.querySelector(".work__mock-label")?.textContent,
+    nodes: document.querySelector(".work__panel").querySelectorAll(".work__mock-node").length,
+    github: document.getElementById("work").textContent.includes("GitHub"),
+    rotated: getComputedStyle(document.querySelector(".work__strip-title")).writingMode,
+  }));
+  check("mock is labelled Illustrative UI", m.label === "Illustrative UI", m.label);
+  check("first mock has one node per tech entry (6)", m.nodes === 6, m.nodes);
+  check("no GitHub button without a github link", m.github === false);
+  check("strip title is set vertically", m.rotated === "vertical-rl", m.rotated);
+
+  await page.locator(".work__strip").nth(1).click();
+  await page.waitForTimeout(1200);
+  const w1 = await widths();
+  check("clicking the second strip opens it", (await expanded()).join() === "false,true" && w1[1] > w1[0] * 3, w1);
+
+  await page.locator(".work__panel").first().hover();
+  await page.waitForTimeout(1200);
+  check("hovering the first panel opens it", (await expanded()).join() === "true,false");
+
+  await page.mouse.move(5, 5);
+  await page.locator(".work__strip").nth(1).focus();
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(400);
+  check("Enter on the second strip opens it", (await expanded()).join() === "false,true");
+  await page.context().close();
+
+  const mobile = await open(browser, { width: 390, height: 844 });
+  await scrollToId(mobile, "work");
+  const mob = await mobile.evaluate(() => ({
+    bodies: [...document.querySelectorAll(".work__body")].map((b) => {
+      const cs = getComputedStyle(b);
+      return cs.visibility === "visible" && cs.opacity === "1" && b.getBoundingClientRect().height > 100;
+    }),
+    expanded: [...document.querySelectorAll(".work__strip")].map((b) => b.getAttribute("aria-expanded")),
+    stacked: (() => {
+      const [a, b] = [...document.querySelectorAll(".work__panel")].map((p) => p.getBoundingClientRect());
+      return b.top >= a.bottom;
+    })(),
+  }));
+  check("mobile stacks the panels", mob.stacked);
+  check("mobile shows every panel's content", mob.bodies.every(Boolean) && mob.expanded.join() === "true,true", mob);
+  await mobile.context().close();
+};
+
 // --- runner ---
 const browser = await chromium.launch();
 for (const [name, run] of Object.entries(suites)) {

@@ -37,19 +37,19 @@ const check = (label, pass, extra) => results.push({ label, pass, extra });
     check("Skills tile keyboard Enter works (no crash)", true);
   }
 
-  // Work accordion open/close
+  // Work panels: one is always open, clicking a collapsed strip opens it
   await page.locator("#work").scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
   const accordionBtns = page.locator('[id="work"] button[aria-expanded]');
   const accCount = await accordionBtns.count();
-  check("Work accordion has toggle buttons", accCount > 0, { accCount });
-  if (accCount > 0) {
-    const first = accordionBtns.first();
-    const expBefore = await first.getAttribute("aria-expanded");
-    await first.click();
+  check("Work gallery has toggle buttons", accCount > 0, { accCount });
+  if (accCount > 1) {
+    const last = accordionBtns.last();
+    const expBefore = await last.getAttribute("aria-expanded");
+    await last.click();
     await page.waitForTimeout(400);
-    const expAfter = await first.getAttribute("aria-expanded");
-    check("Work accordion toggles aria-expanded", expBefore !== expAfter, { expBefore, expAfter });
+    const expAfter = await last.getAttribute("aria-expanded");
+    check("Work strip opens on click", expBefore === "false" && expAfter === "true", { expBefore, expAfter });
   }
 
   // Certifications ink-flood hover
